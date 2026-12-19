@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HARCAPTURE!!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Thai:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1e1b4b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Noto Sans Thai', 'Fredoka', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 15%, #bae6fd 0%, transparent 40%),
+        radial-gradient(circle at 88% 12%, #fef08a 0%, transparent 38%),
+        radial-gradient(circle at 50% 92%, #fbcfe8 0%, transparent 42%),
+        linear-gradient(180deg, #f0f9ff 0%, #fffbeb 100%);
+      overflow-x: hidden;
+    }
+
+    .cartoon-card {
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 26px;
+      box-shadow: 0 7px 0 var(--ink);
+    }
+
+    .cartoon-btn {
+      border: 3px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+    }
+
+    .cartoon-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--ink);
+    }
+
+    .cartoon-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .cartoon-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    /* 3D Flip Cards */
+    .card-scene {
+      perspective: 800px;
+      aspect-ratio: 4 / 5;
+      min-height: 56px;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 12px;
+    }
+
+    .card-scene.is-flipped .card-inner,
+    .card-scene.is-matched .card-inner,
+    .card-scene.is-peeking .card-inner,
+    .card-scene.is-pinned .card-inner,
+    .card-scene.is-bonus-claimed .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 12px;
+      border: 2px solid var(--ink);
+      overflow: hidden;
+    }
+
+    /* Sky-blue polka-dot back */
+    .card-back {
+      background-color: #38bdf8;
+      background-image:
+        radial-gradient(#e0f2fe 22%, transparent 24%),
+        radial-gradient(#7dd3fc 22%, transparent 24%);
+      background-position: 0 0, 10px 10px;
+      background-size: 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .card-scene.is-matched .card-face.card-front {
+      border-color: #15803d;
+      box-shadow: 0 0 0 2px #86efac, 0 3px 0 #14532d;
+    }
+
+    .card-scene.is-pinned .card-face.card-front {
+      border-color: #d97706;
+      box-shadow: 0 0 0 2px #fde047, 0 3px 0 #92400e;
+    }
+
+    .card-scene.is-peeking .card-face.card-front {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 2px #ddd6fe, 0 3px 0 #4c1d95;
+    }
+
+    .card-scene.is-bonus-claimed .card-face.card-front {
+      border-color: #ea580c;
+      box-shadow: 0 0 0 2px #fed7aa, 0 3px 0 #9a3412;
+    }
+
+    .peek-selectable .card-scene:not(.is-matched):not(.is-bonus-claimed) .card-back {
+      animation: peekPulse 0.85s ease-in-out infinite alternate;
+    }
+
+    @keyframes peekPulse {
+      from { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45), 0 3px 0 var(--ink); }
+      to { box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.85), 0 3px 0 var(--ink); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @keyframes matchPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .is-shake .card-inner,
+    .is-mismatch .card-inner {
+      animation: shake 0.34s ease;
+    }
+
+    .card-scene.is-matched .card-inner {
+      animation: matchPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .board-grid {
+      display: grid;
+      gap: 0.35rem;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .board-grid.stage-1 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      max-width: 520px;
+    }
+
+    .board-grid.stage-2 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      max-width: 580px;
+      gap: 0.3rem;
+    }
+
+    .board-grid.stage-3 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      max-width: 600px;
+      gap: 0.28rem;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+  <!-- Inline Error Banner (hidden by default) -->
+  <div id="errorBanner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-[100] w-[94%] max-w-xl bg-rose-600 text-white border-2 border-[#1e1b4b] rounded-2xl px-4 py-2.5 shadow-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3">
+    <span id="errorBannerText">เกิดข้อผิดพลาดในระบบ</span>
+    <button id="errorBannerDismiss" type="button" class="bg-white text-rose-700 px-2.5 py-1 rounded-lg font-extrabold shrink-0 cursor-pointer">
+      ปิด
+    </button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[90] bg-[#1e1b4b] text-amber-200 border-2 border-amber-300 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-lg pointer-events-none">
+    <span id="toastIcon">🐾</span> <span id="toastText"></span>
+  </div>
+
+  <!-- START SCREEN -->
+  <main id="startScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <section class="cartoon-card w-full max-w-2xl p-6 sm:p-8 text-center">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="inline-flex items-center gap-2 bg-sky-100 border-2 border-[#1e1b4b] text-sky-900 px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold">
+          <span>🐾</span> 3 ด่านเรียงลำดับ: 20 → 25 → 30 การ์ด
+        </div>
+        <button id="startBgmToggle" type="button" class="cartoon-btn bg-sky-200 text-[#1e1b4b] text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full cursor-pointer">
+          🎵 BGM: เปิด
+        </button>
+      </div>
+
+      <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-[#1e1b4b] drop-shadow-[0_4px_0_#7dd3fc]">
+        HARCAPTURE!!
+      </h1>
+      <p class="mt-2 text-slate-600 font-semibold text-sm sm:text-base">
+        จับคู่แก๊งบีเกิ้ล <strong>Harmon, Harper, Harvard, Harleigh</strong> ของเล่นสุนัข เครื่องดูดฝุ่น ไม้ถูพื้น และผองเพื่อนสุดน่ารัก
+      </p>
+
+      <!-- Preview Strip -->
+      <div id="previewStrip" class="mt-5 grid grid-cols-5 gap-2 bg-sky-50 border-2 border-sky-200 rounded-2xl p-3"></div>
+
+      <!-- Start Form -->
+      <form id="startForm" class="mt-6 space-y-4">
+        <div class="text-left">
+          <label for="playerNameInput" class="block text-sm font-extrabold text-[#1e1b4b] mb-1.5">
+            ชื่อผู้เล่น (เว้นว่างได้ ระบบจะใช้ "ผู้เล่น")
+          </label>
+          <input
+            id="playerNameInput"
+            type="text"
+            maxlength="20"
+            placeholder="เช่น น้องมิกกี้, พี่บีเกิ้ล..."
+            class="w-full px-4 py-3 rounded-2xl border-2 border-[#1e1b4b] bg-amber-50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-300 text-base sm:text-lg font-bold text-[#1e1b4b]"
+          />
+        </div>
+
+        <!-- Read-only Sequential Progression Strip -->
+        <div class="grid grid-cols-3 gap-2">
+          <div data-stage-badge="1" class="bg-amber-300 text-[#1e1b4b] border-2 border-[#1e1b4b] rounded-xl py-2 px-2 text-xs sm:text-sm font-extrabold text-center">
+            ด่าน 1: 20 ใบ (4×5)
+          </div>
+          <div data-stage-badge="2" class="bg-slate-100 text-slate-600 border-2 border-slate-300 rounded-xl py-2 px-2 text-xs sm:text-sm font-extrabold text-center">
+            → ด่าน 2: 25 ใบ (5×5)
+          </div>
+          <div data-stage-badge="3" class="bg-slate-100 text-slate-600 border-2 border-slate-300 rounded-xl py-2 px-2 text-xs sm:text-sm font-extrabold text-center">
+            → ด่าน 3: 30 ใบ (5×6)
+          </div>
+        </div>
+
+        <button
+          id="startBtn"
+          type="submit"
+          class="w-full cartoon-btn bg-gradient-to-b from-amber-300 to-amber-400 text-[#1e1b4b] font-extrabold text-xl py-3.5 rounded-2xl cursor-pointer"
+        >
+          เริ่มเกม ▶
+        </button>
+      </form>
+
+      <div id="bestRecord" class="hidden mt-5 bg-emerald-50 border-2 border-emerald-400 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold text-emerald-900"></div>
+    </section>
+  </main>
+
+  <!-- GAME SCREEN -->
+  <section id="gameScreen" class="hidden flex-1 flex flex-col max-w-5xl w-full mx-auto px-3 sm:px-5 pt-3 pb-28 gap-3">
+    <!-- Top HUD -->
+    <header class="cartoon-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-extrabold">
+        <div class="bg-amber-200 border-2 border-[#1e1b4b] px-2.5 py-1 rounded-xl">
+          ผู้เล่น: <span id="hudName">-</span>
+        </div>
+        <div class="bg-violet-100 border-2 border-[#1e1b4b] px-2.5 py-1 rounded-xl text-violet-900">
+          ด่าน <span id="hudStage">1</span>/3 (<span id="hudCardsTotal">20</span> ใบ · <span id="hudGridLabel">4×5</span>)
+        </div>
+        <div class="bg-sky-100 border-2 border-[#1e1b4b] px-2.5 py-1 rounded-xl">
+          คู่: <span id="hudPairs">0</span>/<span id="hudPairsTotal">10</span>
+        </div>
+        <div class="bg-pink-100 border-2 border-[#1e1b4b] px-2.5 py-1 rounded-xl">
+          ตาเล่น: <span id="hudMoves">0</span>
+        </div>
+        <div class="bg-emerald-100 border-2 border-[#1e1b4b] px-2.5 py-1 rounded-xl">
+          เวลา: <span id="hudTime">00:00</span>
+        </div>
+        <div id="hudComboWrap" class="hidden bg-orange-200 border-2 border-[#1e1b4b] px-2.5 py-1 rounded-xl">
+          คอมโบ x<span id="hudCombo">0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="bgmToggle" type="button" class="cartoon-btn bg-sky-200 text-[#1e1b4b] text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+          🎵 BGM: เปิด
+        </button>
+        <button id="resetStageBtn" type="button" class="cartoon-btn bg-amber-200 text-[#1e1b4b] text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+          รีเซ็ตด่าน
+        </button>
+        <button id="restartBtn" type="button" class="cartoon-btn bg-rose-200 text-[#1e1b4b] text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+          เริ่มใหม่
+        </button>
+      </div>
+    </header>
+
+    <!-- Peek Mode Banner -->
+    <div id="peekBanner" class="hidden bg-violet-600 text-white border-2 border-[#1e1b4b] rounded-2xl px-4 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm font-extrabold shadow">
+      <span>👀 โหมดแอบดู: แตะการ์ดคว่ำอีก <span id="peekRemaining">2</span> ใบ</span>
+      <button id="cancelPeekBtn" type="button" class="bg-white text-violet-900 px-3 py-1 rounded-xl font-extrabold cursor-pointer">
+        ยกเลิก
+      </button>
+    </div>
+
+    <!-- Card Board -->
+    <div id="cardGrid" class="board-grid stage-1 flex-1 content-start"></div>
+  </section>
+
+  <!-- BOTTOM POWER-UP DOCK -->
+  <nav id="powerupDock" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 border-t-[3px] border-[#1e1b4b] px-3 py-2.5 shadow-[0_-4px_0_rgba(30,27,75,0.12)]">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2 sm:gap-3">
+      <button id="powerPeek" type="button" class="cartoon-btn bg-violet-200 text-[#1e1b4b] rounded-2xl py-2 px-2 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-xs sm:text-sm font-extrabold cursor-pointer">
+        <span>👀 แอบดูการ์ด</span>
+        <span class="bg-white border-2 border-[#1e1b4b] rounded-full px-2 py-0.5 text-xs">x<span id="chargePeek">2</span></span>
+      </button>
+
+      <button id="powerHold" type="button" class="cartoon-btn bg-amber-200 text-[#1e1b4b] rounded-2xl py-2 px-2 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-xs sm:text-sm font-extrabold cursor-pointer">
+        <span>📌 ค้างการ์ดล่าสุด</span>
+        <span class="bg-white border-2 border-[#1e1b4b] rounded-full px-2 py-0.5 text-xs">x<span id="chargeHold">2</span></span>
+      </button>
+
+      <button id="powerAutomatch" type="button" class="cartoon-btn bg-emerald-200 text-[#1e1b4b] rounded-2xl py-2 px-2 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-xs sm:text-sm font-extrabold cursor-pointer">
+        <span>⚡ จับคู่อัตโนมัติ</span>
+        <span class="bg-white border-2 border-[#1e1b4b] rounded-full px-2 py-0.5 text-xs">x<span id="chargeAutomatch">1</span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- WIN / STAGE CLEAR MODAL -->
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-[#1e1b4b]/60 flex items-center justify-center p-4">
+    <div class="cartoon-card w-full max-w-md p-6 text-center space-y-4">
+      <div id="winEmoji" class="text-5xl">🎉🐶🎉</div>
+      <h2 id="winTitle" class="text-2xl sm:text-3xl font-extrabold text-[#1e1b4b]">ผ่านด่าน 1/3 แล้ว!</h2>
+      <p id="winSubtitle" class="text-slate-600 font-semibold text-sm"></p>
+
+      <div class="grid grid-cols-3 gap-2 bg-sky-50 border-2 border-[#1e1b4b] rounded-2xl p-3 text-xs sm:text-sm font-extrabold">
+        <div>
+          <div class="text-slate-500">เวลารวม</div>
+          <div id="winTime" class="text-lg text-[#1e1b4b]">00:00</div>
+        </div>
+        <div>
+          <div class="text-slate-500">ตาเล่นรวม</div>
+          <div id="winMoves" class="text-lg text-[#1e1b4b]">0</div>
+        </div>
+        <div>
+          <div class="text-slate-500">คอมโบสูงสุด</div>
+          <div id="winCombo" class="text-lg text-[#1e1b4b]">0</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="nextStageBtn" type="button" class="cartoon-btn bg-emerald-300 text-[#1e1b4b] font-extrabold text-lg py-3 rounded-2xl cursor-pointer">
+          ไปด่าน 2 (25 ใบ) ▶
+        </button>
+        <button id="playAgainBtn" type="button" class="cartoon-btn bg-amber-300 text-[#1e1b4b] font-extrabold text-base py-2.5 rounded-2xl cursor-pointer">
+          เล่นใหม่ตั้งแต่ด่าน 1
+        </button>
+        <button id="changeNameBtn" type="button" class="cartoon-btn bg-white text-[#1e1b4b] font-extrabold text-sm py-2 rounded-2xl cursor-pointer">
+          กลับหน้าแรก / เปลี่ยนชื่อ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Error banner helpers
+      const errorBanner = document.getElementById('errorBanner');
+      const errorBannerText = document.getElementById('errorBannerText');
+      const errorBannerDismiss = document.getElementById('errorBannerDismiss');
+
+      function showErrorBanner(err) {
+        const msg = err && err.message ? err.message : String(err || 'เกิดข้อผิดพลาด');
+        if (errorBannerText) errorBannerText.textContent = `ข้อผิดพลาด: ${msg}`;
+        if (errorBanner) errorBanner.classList.remove('hidden');
+      }
+
+      if (errorBannerDismiss) {
+        errorBannerDismiss.addEventListener('click', () => {
+          errorBanner.classList.add('hidden');
+        });
+      }
+
+      // Inline-SVG cartoon artwork helpers
+      function beagleSvg(earColor, bandanaColor) {
+        return `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14" aria-hidden="true">
+          <ellipse cx="18" cy="46" rx="11" ry="20" transform="rotate(14 18 46)" fill="${earColor}" stroke="#1e1b4b" stroke-width="3"/>
+          <ellipse cx="62" cy="46" rx="11" ry="20" transform="rotate(-14 62 46)" fill="${earColor}" stroke="#1e1b4b" stroke-width="3"/>
+          <circle cx="40" cy="42" r="23" fill="#fffbeb" stroke="#1e1b4b" stroke-width="3"/>
+          <path d="M24 26 Q40 16 56 26 L52 38 Q40 33 28 38 Z" fill="${earColor}"/>
+          <circle cx="32" cy="41" r="3.5" fill="#1e1b4b"/>
+          <circle cx="48" cy="41" r="3.5" fill="#1e1b4b"/>
+          <circle cx="31" cy="39.5" r="1.2" fill="#fff"/>
+          <circle cx="47" cy="39.5" r="1.2" fill="#fff"/>
+          <ellipse cx="40" cy="49" rx="5" ry="3.5" fill="#1e1b4b"/>
+          <path d="M34 54 Q40 59 46 54" fill="none" stroke="#1e1b4b" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M22 65 Q40 74 58 65 L54 74 Q40 78 26 74 Z" fill="${bandanaColor}" stroke="#1e1b4b" stroke-width="2.5"/>
+        </svg>`;
+      }
+
+      function itemSvg(kind) {
+        const map = {
+          bone: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><path d="M22 30a8 8 0 1 1 8-8h20a8 8 0 1 1 8 8 8 8 0 1 1-8 8H30a8 8 0 1 1-8-8z" fill="#fef3c7" stroke="#1e1b4b" stroke-width="3"/></svg>`,
+          ball: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><circle cx="40" cy="40" r="22" fill="#fb7185" stroke="#1e1b4b" stroke-width="3"/><path d="M22 32 Q40 44 58 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`,
+          rope: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><circle cx="24" cy="40" r="11" fill="#fde047" stroke="#1e1b4b" stroke-width="3"/><circle cx="56" cy="40" r="11" fill="#fde047" stroke="#1e1b4b" stroke-width="3"/><rect x="31" y="34" width="18" height="12" rx="4" fill="#38bdf8" stroke="#1e1b4b" stroke-width="3"/></svg>`,
+          plush: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><circle cx="40" cy="42" r="20" fill="#c084fc" stroke="#1e1b4b" stroke-width="3"/><circle cx="25" cy="24" r="7" fill="#a855f7" stroke="#1e1b4b" stroke-width="3"/><circle cx="55" cy="24" r="7" fill="#a855f7" stroke="#1e1b4b" stroke-width="3"/><circle cx="34" cy="40" r="2.8" fill="#1e1b4b"/><circle cx="46" cy="40" r="2.8" fill="#1e1b4b"/></svg>`,
+          vacuum: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><rect x="24" y="20" width="24" height="34" rx="10" fill="#60a5fa" stroke="#1e1b4b" stroke-width="3"/><path d="M48 34 h10 v28 h-36" fill="none" stroke="#1e1b4b" stroke-width="4" stroke-linecap="round"/><rect x="20" y="56" width="22" height="10" rx="3" fill="#facc15" stroke="#1e1b4b" stroke-width="2.5"/></svg>`,
+          mop: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><line x1="40" y1="12" x2="40" y2="44" stroke="#1e1b4b" stroke-width="5" stroke-linecap="round"/><path d="M22 44 h36 l6 22 h-48 z" fill="#34d399" stroke="#1e1b4b" stroke-width="3"/></svg>`,
+          bowl: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><path d="M16 40 h48 l-6 20 h-36 z" fill="#f97316" stroke="#1e1b4b" stroke-width="3"/><circle cx="40" cy="34" r="8" fill="#fef08a" stroke="#1e1b4b" stroke-width="2.5"/></svg>`,
+          collar: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><circle cx="40" cy="42" r="21" fill="none" stroke="#ec4899" stroke-width="9"/><circle cx="40" cy="63" r="6" fill="#facc15" stroke="#1e1b4b" stroke-width="2.5"/></svg>`,
+          paw: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><ellipse cx="40" cy="48" rx="14" ry="11" fill="#fb923c" stroke="#1e1b4b" stroke-width="3"/><circle cx="24" cy="32" r="6" fill="#fb923c" stroke="#1e1b4b" stroke-width="2.5"/><circle cx="40" cy="26" r="6" fill="#fb923c" stroke="#1e1b4b" stroke-width="2.5"/><circle cx="56" cy="32" r="6" fill="#fb923c" stroke="#1e1b4b" stroke-width="2.5"/></svg>`,
+          house: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><polygon points="40,14 14,38 66,38" fill="#f87171" stroke="#1e1b4b" stroke-width="3"/><rect x="22" y="38" width="36" height="26" fill="#fef3c7" stroke="#1e1b4b" stroke-width="3"/><rect x="34" y="46" width="12" height="18" fill="#93c5fd" stroke="#1e1b4b" stroke-width="2.5"/></svg>`,
+          biscuit: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><rect x="18" y="24" width="44" height="32" rx="12" fill="#f59e0b" stroke="#1e1b4b" stroke-width="3"/><circle cx="31" cy="40" r="3" fill="#78350f"/><circle cx="40" cy="40" r="3" fill="#78350f"/><circle cx="49" cy="40" r="3" fill="#78350f"/></svg>`,
+          soap: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><rect x="20" y="30" width="40" height="24" rx="10" fill="#a5f3fc" stroke="#1e1b4b" stroke-width="3"/><circle cx="52" cy="22" r="5" fill="#fff" stroke="#1e1b4b" stroke-width="2"/></svg>`,
+          brush: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><rect x="20" y="20" width="40" height="16" rx="6" fill="#f472b6" stroke="#1e1b4b" stroke-width="3"/><path d="M24 36 v24 M34 36 v24 M44 36 v24 M54 36 v24" stroke="#1e1b4b" stroke-width="3"/></svg>`,
+          towel: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><rect x="18" y="22" width="44" height="36" rx="8" fill="#fde68a" stroke="#1e1b4b" stroke-width="3"/><line x1="24" y1="34" x2="56" y2="34" stroke="#f59e0b" stroke-width="3"/><line x1="24" y1="46" x2="56" y2="46" stroke="#f59e0b" stroke-width="3"/></svg>`,
+          bell: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><circle cx="40" cy="42" r="18" fill="#fde047" stroke="#1e1b4b" stroke-width="3"/><line x1="24" y1="42" x2="56" y2="42" stroke="#1e1b4b" stroke-width="3"/><circle cx="40" cy="48" r="4" fill="#ef4444"/></svg>`,
+          wild: `<svg viewBox="0 0 80 80" class="w-full h-full max-h-14"><polygon points="40,10 49,29 70,32 54,47 58,68 40,58 22,68 26,47 10,32 31,29" fill="#facc15" stroke="#1e1b4b" stroke-width="3"/><circle cx="40" cy="41" r="7" fill="#fff" stroke="#1e1b4b" stroke-width="2.5"/></svg>`
+        };
+        return map[kind] || map.bone;
+      }
+
+      // 15 unique pairs + 1 bonus HARCAPTURE!! wild card
+      const CARD_DEFS = [
+        { id: 'harmon', label: 'Harmon', accent: '#fef3c7', svg: beagleSvg('#92400e', '#38bdf8') },
+        { id: 'harper', label: 'Harper', accent: '#fce7f3', svg: beagleSvg('#78350f', '#fb7185') },
+        { id: 'harvard', label: 'Harvard', accent: '#dbeafe', svg: beagleSvg('#b45309', '#34d399') },
+        { id: 'harleigh', label: 'Harleigh', accent: '#ede9fe', svg: beagleSvg('#451a03', '#facc15') },
+        { id: 'toy-bone', label: 'กระดูกของเล่น', accent: '#fef9c3', svg: itemSvg('bone') },
+        { id: 'toy-ball', label: 'ลูกบอลเด้ง', accent: '#ffe4e6', svg: itemSvg('ball') },
+        { id: 'toy-rope', label: 'เชือกกัด', accent: '#e0f2fe', svg: itemSvg('rope') },
+        { id: 'toy-plush', label: 'ตุ๊กตาหมี', accent: '#f3e8ff', svg: itemSvg('plush') },
+        { id: 'vacuum', label: 'เครื่องดูดฝุ่น', accent: '#eff6ff', svg: itemSvg('vacuum') },
+        { id: 'mop', label: 'ไม้ถูพื้น', accent: '#dcfce7', svg: itemSvg('mop') },
+        { id: 'bowl', label: 'ชามข้าว', accent: '#ffedd5', svg: itemSvg('bowl') },
+        { id: 'collar', label: 'ปลอกคอ', accent: '#fdf2f8', svg: itemSvg('collar') },
+        { id: 'paw', label: 'อุ้งเท้า', accent: '#fed7aa', svg: itemSvg('paw') },
+        { id: 'house', label: 'บ้านหมา', accent: '#fef2f2', svg: itemSvg('house') },
+        { id: 'biscuit', label: 'ขนมหมา', accent: '#fef3c7', svg: itemSvg('biscuit') }
+      ];
+
+      const WILD_DEF = {
+        id: 'harcapture-wild',
+        label: 'HARCAPTURE!!',
+        accent: '#ffedd5',
+        svg: itemSvg('wild')
+      };
+
+      const STAGE_CONFIG = {
+        1: { cards: 20, pairs: 10, wilds: 0, gridLabel: '4×5', charges: { peek: 2, hold: 2, automatch: 1 } },
+        2: { cards: 25, pairs: 12, wilds: 1, gridLabel: '5×5', charges: { peek: 2, hold: 2, automatch: 1 } },
+        3: { cards: 30, pairs: 15, wilds: 0, gridLabel: '5×6', charges: { peek: 3, hold: 2, automatch: 2 } }
+      };
+
+      // Non-blocking Web Audio synthesizer
+      const audio = (() => {
+        let ctx = null;
+        let enabled = true;
+        let bgmTimer = null;
+        let step = 0;
+        const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880, 783.99];
+
+        function ensureCtx() {
+          try {
+            if (!ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              ctx = new AudioCtx();
+            }
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            return ctx;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        function tone(freq, dur, type = 'sine', gainVal = 0.045, delay = 0) {
+          if (!enabled) return;
+          try {
+            const c = ensureCtx();
+            if (!c) return;
+            const now = c.currentTime + delay;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          } catch (_) {}
+        }
+
+        return {
+          isEnabled() { return enabled; },
+          startBgm() {
+            if (!enabled || bgmTimer) return;
+            ensureCtx();
+            bgmTimer = setInterval(() => {
+              if (!enabled) return;
+              const freq = notes[step % notes.length];
+              step++;
+              tone(freq, 0.15, 'triangle', 0.022, 0);
+            }, 340);
+          },
+          toggleBgm() {
+            enabled = !enabled;
+            if (!enabled && bgmTimer) {
+              clearInterval(bgmTimer);
+              bgmTimer = null;
+            } else if (enabled) {
+              this.startBgm();
+            }
+            return enabled;
+          },
+          sfxFlip() { tone(620, 0.08, 'sine', 0.04); },
+          sfxMatch() {
+            tone(587.33, 0.12, 'triangle', 0.055, 0);
+            tone(880, 0.18, 'triangle', 0.055, 0.09);
+          },
+          sfxMismatch() { tone(240, 0.16, 'sawtooth', 0.032); },
+          sfxPower() {
+            tone(660, 0.1, 'sine', 0.05, 0);
+            tone(990, 0.14, 'sine', 0.05, 0.07);
+          },
+          sfxWin() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.2, 'triangle', 0.055, i * 0.1));
+          }
+        };
+      })();
+
+      // DOM refs
+      const startScreen = document.getElementById('startScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      const powerupDock = document.getElementById('powerupDock');
+      const startForm = document.getElementById('startForm');
+      const startBtn = document.getElementById('startBtn');
+      const startBgmToggle = document.getElementById('startBgmToggle');
+      const bgmToggle = document.getElementById('bgmToggle');
+      const playerNameInput = document.getElementById('playerNameInput');
+      const cardGrid = document.getElementById('cardGrid');
+      const winModal = document.getElementById('winModal');
+
+      // Centralized Timer Registry & Lock Watchdog
+      const timerIds = new Set();
+      let stageClockId = null;
+      let lockWatchdogId = null;
+      let lockReleaseTimerId = null;
+      let toastTimerId = null;
+      let isStartingGame = false;
+
+      const state = {
+        playerName: 'ผู้เล่น',
+        stage: 1,
+        roundId: 0,
+        phase: 'idle', // idle | playing | checking | peeking | stage_clear
+        isLocked: false,
+        lockReason: '',
+        totalMoves: 0,
+        totalSeconds: 0,
+        deck: [],
+        flipped: [],
+        matchedIds: new Set(),
+        bonusClaimed: false,
+        pinnedCardUid: null,
+        moves: 0,
+        combo: 0,
+        maxCombo: 0,
+        seconds: 0,
+        peekMode: false,
+        peekTargets: [],
+        peekPriorFaceUp: new Map(),
+        charges: { peek: 2, hold: 2, automatch: 1 }
+      };
+
+      function setScreenVisibility(screen) {
+        if (screen === 'game') {
+          startScreen.classList.add('hidden');
+          startScreen.style.display = 'none';
+          startScreen.hidden = true;
+
+          gameScreen.classList.remove('hidden');
+          gameScreen.style.display = 'flex';
+          gameScreen.hidden = false;
+
+          powerupDock.classList.remove('hidden');
+          powerupDock.style.display = 'block';
+          powerupDock.hidden = false;
+        } else {
+          winModal.classList.add('hidden');
+          gameScreen.classList.add('hidden');
+          gameScreen.style.display = 'none';
+          gameScreen.hidden = true;
+
+          powerupDock.classList.add('hidden');
+          powerupDock.style.display = 'none';
+          powerupDock.hidden = true;
+
+          startScreen.classList.remove('hidden');
+          startScreen.style.display = 'flex';
+          startScreen.hidden = false;
+        }
+      }
+
+      function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function showToast(text, icon = '🐾') {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastIcon').textContent = icon;
+        document.getElementById('toastText').textContent = text;
+        toast.classList.remove('hidden');
+        if (toastTimerId) clearTimeout(toastTimerId);
+        toastTimerId = setTimeout(() => toast.classList.add('hidden'), 1800);
+      }
+
+      function scheduleTimeout(fn, delay, roundId) {
+        const id = setTimeout(() => {
+          timerIds.delete(id);
+          if (typeof roundId === 'number' && roundId !== state.roundId) return;
+          try {
+            fn();
+          } catch (err) {
+            recoverFromError(err);
+          }
+        }, delay);
+        timerIds.add(id);
+        return id;
+      }
+
+      function clearAllTimers() {
+        timerIds.forEach((id) => clearTimeout(id));
+        timerIds.clear();
+        if (stageClockId) { clearInterval(stageClockId); stageClockId = null; }
+        if (lockWatchdogId) { clearTimeout(lockWatchdogId); lockWatchdogId = null; }
+        if (lockReleaseTimerId) { clearTimeout(lockReleaseTimerId); lockReleaseTimerId = null; }
+      }
+
+      function setLock(reason, ms = 0) {
+        if (lockWatchdogId) { clearTimeout(lockWatchdogId); lockWatchdogId = null; }
+        if (lockReleaseTimerId) { clearTimeout(lockReleaseTimerId); lockReleaseTimerId = null; }
+
+        if (!reason) {
+          state.isLocked = false;
+          state.lockReason = '';
+          updatePowerButtons();
+          return;
+        }
+
+        state.isLocked = true;
+        state.lockReason = reason;
+        updatePowerButtons();
+
+        const token = state.roundId;
+        if (ms > 0) {
+          lockReleaseTimerId = setTimeout(() => {
+            if (state.roundId !== token || state.lockReason !== reason) return;
+            setLock('');
+          }, ms);
+        }
+
+        lockWatchdogId = setTimeout(() => {
+          if (state.roundId !== token) return;
+          setLock('');
+          if (state.phase === 'checking' || state.phase === 'peeking') {
+            state.phase = 'playing';
+          }
+        }, 2000);
+      }
+
+      function releaseAllLocks() {
+        setLock('');
+      }
+
+      function recoverFromError(err) {
+        showErrorBanner(err);
+        releaseAllLocks();
+        state.phase = 'playing';
+        state.peekMode = false;
+        state.peekTargets = [];
+        state.peekPriorFaceUp.clear();
+        document.getElementById('peekBanner').classList.add('hidden');
+        cardGrid.classList.remove('peek-selectable');
+        updateHud();
+        updatePowerButtons();
+      }
+
+      window.addEventListener('error', (e) => recoverFromError(e.error || e.message));
+      window.addEventListener('unhandledrejection', (e) => recoverFromError(e.reason));
+
+      function renderPreviewStrip() {
+        const strip = document.getElementById('previewStrip');
+        const sample = CARD_DEFS.slice(0, 10);
+        strip.innerHTML = sample.map((d) => `
+          <div class="bg-white border-2 border-[#1e1b4b] rounded-xl p-1.5 flex flex-col items-center">
+            <div class="w-9 h-9 flex items-center justify-center">${d.svg}</div>
+            <span class="text-[10px] font-extrabold truncate w-full text-center mt-0.5">${d.label}</span>
+          </div>
+        `).join('');
+      }
+
+      function syncStageProgressionUI() {
+        document.querySelectorAll('[data-stage-badge]').forEach((badge) => {
+          const s = Number(badge.dataset.stageBadge);
+          const cfg = STAGE_CONFIG[s] || STAGE_CONFIG[1];
+          const prefix = s > 1 ? '→ ' : '';
+          badge.textContent = `${prefix}ด่าน ${s}: ${cfg.cards} ใบ (${cfg.gridLabel})`;
+          if (s === state.stage) {
+            badge.className = 'bg-amber-300 text-[#1e1b4b] border-2 border-[#1e1b4b] rounded-xl py-2 px-2 text-xs sm:text-sm font-extrabold text-center';
+          } else if (s < state.stage) {
+            badge.className = 'bg-emerald-200 text-emerald-950 border-2 border-emerald-700 rounded-xl py-2 px-2 text-xs sm:text-sm font-extrabold text-center';
+          } else {
+            badge.className = 'bg-slate-100 text-slate-600 border-2 border-slate-300 rounded-xl py-2 px-2 text-xs sm:text-sm font-extrabold text-center';
+          }
+        });
+      }
+
+      function syncBgmButtons() {
+        const label = audio.isEnabled() ? '🎵 BGM: เปิด' : '🔇 BGM: ปิด';
+        if (bgmToggle) bgmToggle.textContent = label;
+        if (startBgmToggle) startBgmToggle.textContent = label;
+      }
+
+      function loadSavedData() {
+        try {
+          const savedName = localStorage.getItem('harcapture_name');
+          if (savedName && playerNameInput && !playerNameInput.value) playerNameInput.value = savedName;
+          const raw = localStorage.getItem('harcapture_best');
+          const el = document.getElementById('bestRecord');
+          if (raw && el) {
+            const best = JSON.parse(raw);
+            el.textContent = `🏆 สถิติสูงสุด (ครบ 3 ด่าน): ${best.name} • เวลา ${formatTime(best.seconds)} • ${best.moves} ตา`;
+            el.classList.remove('hidden');
+          }
+        } catch (_) {}
+      }
+
+      function saveBestRecord() {
+        try {
+          const entry = {
+            name: state.playerName,
+            seconds: state.totalSeconds,
+            moves: state.totalMoves
+          };
+          const prevRaw = localStorage.getItem('harcapture_best');
+          if (!prevRaw) {
+            localStorage.setItem('harcapture_best', JSON.stringify(entry));
+            return;
+          }
+          const prev = JSON.parse(prevRaw);
+          if (entry.seconds < prev.seconds || (entry.seconds === prev.seconds && entry.moves < prev.moves)) {
+            localStorage.setItem('harcapture_best', JSON.stringify(entry));
+          }
+        } catch (_) {}
+      }
+
+      function buildDeck() {
+        const cfg = STAGE_CONFIG[state.stage] || STAGE_CONFIG[1];
+        const chosen = CARD_DEFS.slice(0, cfg.pairs);
+        const cards = [];
+        chosen.forEach((def) => {
+          cards.push({ uid: `${def.id}-a`, pairId: def.id, def, isWild: false });
+          cards.push({ uid: `${def.id}-b`, pairId: def.id, def, isWild: false });
+        });
+        if (cfg.wilds > 0) {
+          cards.push({ uid: `${WILD_DEF.id}-wild`, pairId: WILD_DEF.id, def: WILD_DEF, isWild: true });
+        }
+        return shuffle(cards);
+      }
+
+      function applyGridLayout() {
+        cardGrid.className = `board-grid stage-${state.stage} flex-1 content-start`;
+      }
+
+      function startStage(resetTotals = false) {
+        clearAllTimers();
+        state.roundId++;
+        releaseAllLocks();
+
+        if (resetTotals) {
+          state.stage = 1;
+          state.totalMoves = 0;
+          state.totalSeconds = 0;
+          state.maxCombo = 0;
+        }
+
+        const cfg = STAGE_CONFIG[state.stage] || STAGE_CONFIG[1];
+        state.phase = 'playing';
+        state.deck = buildDeck();
+        state.flipped = [];
+        state.matchedIds = new Set();
+        state.bonusClaimed = false;
+        state.pinnedCardUid = null;
+        state.moves = 0;
+        state.combo = 0;
+        state.seconds = 0;
+        state.peekMode = false;
+        state.peekTargets = [];
+        state.peekPriorFaceUp.clear();
+        state.charges = { ...cfg.charges };
+
+        document.getElementById('hudName').textContent = state.playerName;
+        document.getElementById('peekBanner').classList.add('hidden');
+        cardGrid.classList.remove('peek-selectable');
+        winModal.classList.add('hidden');
+
+        syncStageProgressionUI();
+        applyGridLayout();
+        updateHud();
+        updatePowerButtons();
+        renderBoard();
+
+        const clockRoundId = state.roundId;
+        stageClockId = setInterval(() => {
+          if (state.roundId !== clockRoundId || state.phase === 'stage_clear') return;
+          state.seconds++;
+          document.getElementById('hudTime').textContent = formatTime(state.seconds);
+        }, 1000);
+      }
+
+      function renderBoard() {
+        const frag = document.createDocumentFragment();
+        state.deck.forEach((card) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'card-scene w-full cursor-pointer focus:outline-none';
+          btn.dataset.uid = card.uid;
+          btn.innerHTML = `
+            <div class="card-inner">
+              <div class="card-face card-back">
+                <div class="bg-white/95 border-2 border-[#1e1b4b] rounded-full w-7 h-7 flex items-center justify-center">
+                  <span class="text-xs font-extrabold text-sky-600">${card.isWild ? '★' : 'H'}</span>
+                </div>
+              </div>
+              <div class="card-face card-front flex flex-col items-center justify-between p-1" style="background-color:${card.def.accent}">
+                <span class="pin-badge hidden self-end bg-amber-400 text-[#1e1b4b] border border-[#1e1b4b] text-[9px] font-extrabold px-1 rounded-full">📌</span>
+                <div class="w-full flex-1 flex items-center justify-center min-h-0">${card.def.svg}</div>
+                <div class="w-full bg-white/95 border border-[#1e1b4b] rounded-md px-0.5 py-0.5 text-center">
+                  <div class="text-[9px] font-extrabold text-[#1e1b4b] leading-tight truncate">${card.def.label}</div>
+                </div>
+              </div>
+            </div>
+          `;
+          frag.appendChild(btn);
+        });
+        cardGrid.replaceChildren(frag);
+      }
+
+      function getCardEl(uid) {
+        return cardGrid.querySelector(`[data-uid="${uid}"]`);
+      }
+
+      function updateHud() {
+        const cfg = STAGE_CONFIG[state.stage] || STAGE_CONFIG[1];
+        document.getElementById('hudStage').textContent = state.stage;
+        document.getElementById('hudCardsTotal').textContent = cfg.cards;
+        document.getElementById('hudGridLabel').textContent = cfg.gridLabel;
+        document.getElementById('hudPairs').textContent = state.matchedIds.size;
+        document.getElementById('hudPairsTotal').textContent = cfg.pairs;
+        document.getElementById('hudMoves').textContent = state.moves;
+        document.getElementById('hudTime').textContent = formatTime(state.seconds);
+        const comboWrap = document.getElementById('hudComboWrap');
+        if (state.combo >= 2) {
+          comboWrap.classList.remove('hidden');
+          document.getElementById('hudCombo').textContent = state.combo;
+        } else {
+          comboWrap.classList.add('hidden');
+        }
+      }
+
+      function updatePowerButtons() {
+        const cfg = STAGE_CONFIG[state.stage] || STAGE_CONFIG[1];
+        const remainingPairs = cfg.pairs - state.matchedIds.size;
+        document.getElementById('chargePeek').textContent = state.charges.peek;
+        document.getElementById('chargeHold').textContent = state.charges.hold;
+        document.getElementById('chargeAutomatch').textContent = state.charges.automatch;
+
+        const unmatched = state.deck.filter((c) => !c.isWild && !state.matchedIds.has(c.pairId));
+        document.getElementById('powerPeek').disabled = state.isLocked || state.peekMode || state.charges.peek <= 0 || unmatched.length < 2;
+        document.getElementById('powerHold').disabled = state.isLocked || state.charges.hold <= 0 || state.flipped.length === 0 || !!state.pinnedCardUid;
+        document.getElementById('powerAutomatch').disabled = state.isLocked || state.charges.automatch <= 0 || remainingPairs <= 0;
+      }
+
+      function setPinned(uid) {
+        if (state.pinnedCardUid && state.pinnedCardUid !== uid) {
+          const prevEl = getCardEl(state.pinnedCardUid);
+          if (prevEl) {
+            prevEl.classList.remove('is-pinned');
+            prevEl.querySelector('.pin-badge')?.classList.add('hidden');
+            const prevCard = state.deck.find((c) => c.uid === state.pinnedCardUid);
+            if (prevCard && !state.matchedIds.has(prevCard.pairId) && !state.flipped.includes(prevCard.uid)) {
+              prevEl.classList.remove('is-flipped');
+            }
+          }
+        }
+        state.pinnedCardUid = uid;
+        if (uid) {
+          const el = getCardEl(uid);
+          if (el) {
+            el.classList.add('is-flipped', 'is-pinned');
+            el.querySelector('.pin-badge')?.classList.remove('hidden');
+          }
+        }
+        updatePowerButtons();
+      }
+
+      function checkStageClear() {
+        const cfg = STAGE_CONFIG[state.stage] || STAGE_CONFIG[1];
+        const wildsDone = !cfg.wilds || state.bonusClaimed;
+        if (state.matchedIds.size >= cfg.pairs && wildsDone) {
+          state.phase = 'stage_clear';
+          clearAllTimers();
+          state.totalMoves += state.moves;
+          state.totalSeconds += state.seconds;
+          releaseAllLocks();
+          audio.sfxWin();
+
+          const isFinal = state.stage >= 3;
+          const nextBtn = document.getElementById('nextStageBtn');
+          if (isFinal) {
+            saveBestRecord();
+            nextBtn.classList.add('hidden');
+            document.getElementById('winEmoji').textContent = '🏆🐶🎉';
+            document.getElementById('winTitle').textContent = 'พิชิตครบ 3 ด่านแล้ว!!';
+            document.getElementById('winSubtitle').textContent = `สุดยอดมาก ${state.playerName} ผ่านครบ 20, 25 และ 30 การ์ด!`;
+          } else {
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = `ไปด่าน ${state.stage + 1} (${STAGE_CONFIG[state.stage + 1].cards} ใบ) ▶`;
+            document.getElementById('winEmoji').textContent = '🎉🐶🎉';
+            document.getElementById('winTitle').textContent = `ผ่านด่าน ${state.stage}/3 แล้ว!`;
+            document.getElementById('winSubtitle').textContent = `เก่งมาก ${state.playerName} จับคู่ครบ ${cfg.pairs} คู่แล้ว!`;
+          }
+
+          const roundId = state.roundId;
+          scheduleTimeout(() => {
+            document.getElementById('winTime').textContent = formatTime(state.totalSeconds);
+            document.getElementById('winMoves').textContent = state.totalMoves;
+            document.getElementById('winCombo').textContent = state.maxCombo;
+            winModal.classList.remove('hidden');
+          }, 380, roundId);
+        }
+      }
+
+      function handleMatch(cardA, cardB) {
+        if (!cardA || !cardB || state.matchedIds.has(cardA.pairId)) return;
+        state.matchedIds.add(cardA.pairId);
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+        audio.sfxMatch();
+
+        [cardA.uid, cardB.uid].forEach((uid) => {
+          const el = getCardEl(uid);
+          if (el) {
+            el.classList.remove('is-pinned', 'is-peeking', 'is-shake', 'is-mismatch');
+            el.classList.add('is-flipped', 'is-matched');
+            el.querySelector('.pin-badge')?.classList.add('hidden');
+          }
+        });
+
+        checkStageClear();
+      }
+
+      function waitForCardFlipComplete(el, roundId, onDone) {
+        const inner = el ? el.querySelector('.card-inner') : null;
+        if (!inner) {
+          scheduleTimeout(onDone, 320, roundId);
+          return;
+        }
+
+        let finished = false;
+        let fallbackId = null;
+
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          inner.removeEventListener('transitionend', handleTransitionEnd);
+          if (fallbackId) {
+            clearTimeout(fallbackId);
+            timerIds.delete(fallbackId);
+            fallbackId = null;
+          }
+          if (roundId !== state.roundId) return;
+          onDone();
+        };
+
+        const handleTransitionEnd = (ev) => {
+          if (ev.target !== inner || ev.propertyName !== 'transform') return;
+          finish();
+        };
+
+        inner.addEventListener('transitionend', handleTransitionEnd);
+        fallbackId = scheduleTimeout(finish, 460, roundId);
+      }
+
+      function evaluatePairAfterFlip(uidA, uidB, isPinnedPair, roundId) {
+        if (roundId !== state.roundId) return;
+        const cardA = state.deck.find((c) => c.uid === uidA);
+        const cardB = state.deck.find((c) => c.uid === uidB);
+        if (!cardA || !cardB) {
+          state.flipped = [];
+          state.phase = 'playing';
+          setLock('');
+          updateHud();
+          updatePowerButtons();
+          return;
+        }
+
+        if (cardA.pairId === cardB.pairId) {
+          handleMatch(cardA, cardB);
+          if (isPinnedPair) {
+            setPinned(null);
+          }
+          state.flipped = [];
+          if (state.phase !== 'stage_clear') {
+            state.phase = 'playing';
+            setLock('');
+          }
+          updateHud();
+          updatePowerButtons();
+          return;
+        }
+
+        // Mismatch: shake both cards, hold face-up for 600ms, then flip both face-down together
+        state.combo = 0;
+        audio.sfxMismatch();
+        const elA = getCardEl(uidA);
+        const elB = getCardEl(uidB);
+        elA?.classList.add('is-shake', 'is-mismatch');
+        elB?.classList.add('is-shake', 'is-mismatch');
+
+        scheduleTimeout(() => {
+          if (state.roundId !== roundId) return;
+          elA?.classList.remove('is-shake', 'is-mismatch');
+          elB?.classList.remove('is-shake', 'is-mismatch');
+        }, 360, roundId);
+
+        scheduleTimeout(() => {
+          try {
+            if (state.roundId !== roundId) return;
+            if (state.pinnedCardUid !== uidA) {
+              elA?.classList.remove('is-shake', 'is-mismatch', 'is-flipped');
+            }
+            if (state.pinnedCardUid !== uidB) {
+              elB?.classList.remove('is-shake', 'is-mismatch', 'is-flipped');
+            }
+            state.flipped = [];
+          } finally {
+            if (state.roundId === roundId) {
+              state.phase = 'playing';
+              setLock('');
+              updateHud();
+              updatePowerButtons();
+            }
+          }
+        }, 600, roundId);
+      }
+
+      function handleCardClick(uid) {
+        if (state.phase === 'stage_clear') return;
+        const card = state.deck.find((c) => c.uid === uid);
+        if (!card) return;
+        if (card.isWild && state.bonusClaimed) return;
+        if (!card.isWild && state.matchedIds.has(card.pairId)) return;
+
+        if (state.peekMode) {
+          if (state.peekTargets.includes(uid)) return;
+          const el = getCardEl(uid);
+          if (!el) return;
+          const wasFaceUp = el.classList.contains('is-flipped') || el.classList.contains('is-matched') || el.classList.contains('is-bonus-claimed') || uid === state.pinnedCardUid;
+          state.peekPriorFaceUp.set(uid, wasFaceUp);
+          el.classList.add('is-peeking');
+          state.peekTargets.push(uid);
+          audio.sfxFlip();
+          document.getElementById('peekRemaining').textContent = Math.max(0, 2 - state.peekTargets.length);
+
+          if (state.peekTargets.length >= 2) {
+            const targets = [...state.peekTargets];
+            const priorMap = new Map(state.peekPriorFaceUp);
+            const roundId = state.roundId;
+            state.peekMode = false;
+            state.peekTargets = [];
+            state.peekPriorFaceUp.clear();
+            document.getElementById('peekBanner').classList.add('hidden');
+            cardGrid.classList.remove('peek-selectable');
+            setLock('peek-reveal', 1900);
+
+            scheduleTimeout(() => {
+              try {
+                targets.forEach((tUid) => {
+                  const tEl = getCardEl(tUid);
+                  const tCard = state.deck.find((c) => c.uid === tUid);
+                  if (!tEl || !tCard) return;
+                  tEl.classList.remove('is-peeking');
+                  const stayUp = priorMap.get(tUid) || tCard.isWild || state.matchedIds.has(tCard.pairId) || tUid === state.pinnedCardUid;
+                  if (!stayUp && !state.flipped.includes(tUid)) {
+                    tEl.classList.remove('is-flipped');
+                  }
+                });
+              } finally {
+                if (state.roundId === roundId) {
+                  state.phase = 'playing';
+                  setLock('');
+                }
+              }
+            }, 1300, roundId);
+          }
+          return;
+        }
+
+        if (state.isLocked || state.phase !== 'playing') return;
+        if (state.flipped.includes(uid) || uid === state.pinnedCardUid) return;
+
+        const el = getCardEl(uid);
+        if (!el) return;
+        el.classList.add('is-flipped');
+        audio.sfxFlip();
+
+        if (card.isWild) {
+          state.bonusClaimed = true;
+          state.charges.peek++;
+          el.classList.remove('is-peeking', 'is-shake');
+          el.classList.add('is-bonus-claimed');
+          audio.sfxPower();
+          showToast('โบนัส HARCAPTURE!! ได้แอบดู +1', '★');
+          updateHud();
+          updatePowerButtons();
+          checkStageClear();
+          return;
+        }
+
+        state.flipped.push(uid);
+        updatePowerButtons();
+
+        if (state.pinnedCardUid) {
+          const pinnedCard = state.deck.find((c) => c.uid === state.pinnedCardUid);
+          if (!pinnedCard || state.matchedIds.has(pinnedCard.pairId)) {
+            setPinned(null);
+            return;
+          }
+          state.moves++;
+          state.phase = 'checking';
+          setLock('evaluate-pinned', 1400);
+          const roundId = state.roundId;
+          const pinnedUid = pinnedCard.uid;
+          updateHud();
+          waitForCardFlipComplete(el, roundId, () => {
+            evaluatePairAfterFlip(pinnedUid, uid, true, roundId);
+          });
+          return;
+        }
+
+        if (state.flipped.length === 2) {
+          state.moves++;
+          const [uidA, uidB] = state.flipped;
+          const cardA = state.deck.find((c) => c.uid === uidA);
+          const cardB = state.deck.find((c) => c.uid === uidB);
+          if (!cardA || !cardB) { state.flipped = []; return; }
+
+          state.phase = 'checking';
+          setLock('evaluate-pair', 1400);
+          const roundId = state.roundId;
+          updateHud();
+          waitForCardFlipComplete(el, roundId, () => {
+            evaluatePairAfterFlip(uidA, uidB, false, roundId);
+          });
+        }
+      }
+
+      // Delegated board click
+      cardGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.card-scene[data-uid]');
+        if (!btn) return;
+        handleCardClick(btn.dataset.uid);
+      });
+
+      // Power-ups
+      document.getElementById('powerPeek').addEventListener('click', () => {
+        if (state.charges.peek <= 0 || state.isLocked || state.peekMode || state.phase !== 'playing') return;
+        setLock('peek-select', 2000);
+        try {
+          state.phase = 'peeking';
+          state.charges.peek--;
+          state.peekMode = true;
+          state.peekTargets = [];
+          state.peekPriorFaceUp.clear();
+          audio.sfxPower();
+          document.getElementById('peekRemaining').textContent = '2';
+          document.getElementById('peekBanner').classList.remove('hidden');
+          cardGrid.classList.add('peek-selectable');
+          updatePowerButtons();
+          showToast('เลือกการ์ดคว่ำ 2 ใบเพื่อแอบดู', '👀');
+        } catch (err) {
+          recoverFromError(err);
+        }
+      });
+
+      document.getElementById('cancelPeekBtn').addEventListener('click', () => {
+        try {
+          state.peekTargets.forEach((uid) => {
+            const el = getCardEl(uid);
+            const card = state.deck.find((c) => c.uid === uid);
+            if (!el || !card) return;
+            el.classList.remove('is-peeking');
+            const stayUp = state.peekPriorFaceUp.get(uid) || card.isWild || state.matchedIds.has(card.pairId) || uid === state.pinnedCardUid;
+            if (!stayUp && !state.flipped.includes(uid)) el.classList.remove('is-flipped');
+          });
+        } finally {
+          state.peekMode = false;
+          state.peekTargets = [];
+          state.peekPriorFaceUp.clear();
+          state.phase = 'playing';
+          setLock('');
+          document.getElementById('peekBanner').classList.add('hidden');
+          cardGrid.classList.remove('peek-selectable');
+          updatePowerButtons();
+        }
+      });
+
+      document.getElementById('powerHold').addEventListener('click', () => {
+        if (state.charges.hold <= 0 || state.flipped.length === 0 || state.pinnedCardUid || state.isLocked || state.phase !== 'playing') return;
+        setLock('hold-pin', 2000);
+        try {
+          const lastUid = state.flipped[state.flipped.length - 1];
+          state.charges.hold--;
+          setPinned(lastUid);
+          state.flipped = [];
+          audio.sfxPower();
+          showToast('ปักหมุดเปิดการ์ดล่าสุดค้างไว้แล้ว!', '📌');
+        } finally {
+          setLock('');
+        }
+      });
+
+      document.getElementById('powerAutomatch').addEventListener('click', () => {
+        if (state.charges.automatch <= 0 || state.isLocked || state.phase !== 'playing') return;
+        setLock('automatch', 2000);
+        try {
+          const counts = new Map();
+          state.deck.forEach((c) => {
+            if (!c.isWild && !state.matchedIds.has(c.pairId)) {
+              counts.set(c.pairId, (counts.get(c.pairId) || 0) + 1);
+            }
+          });
+          const candidates = [...counts.entries()].filter(([, n]) => n >= 2).map(([id]) => id);
+          if (!candidates.length) return;
+          const chosenId = candidates[Math.floor(Math.random() * candidates.length)];
+          const pairCards = state.deck.filter((c) => c.pairId === chosenId && !state.matchedIds.has(c.pairId));
+          if (pairCards.length < 2) return;
+
+          state.charges.automatch--;
+          audio.sfxPower();
+          state.flipped = state.flipped.filter((uid) => uid !== pairCards[0].uid && uid !== pairCards[1].uid);
+          if (state.pinnedCardUid === pairCards[0].uid || state.pinnedCardUid === pairCards[1].uid) setPinned(null);
+          handleMatch(pairCards[0], pairCards[1]);
+          updateHud();
+          showToast(`จับคู่อัตโนมัติ: ${pairCards[0].def.label}!`, '⚡');
+        } finally {
+          if (state.phase !== 'stage_clear') {
+            setLock('');
+          }
+          updatePowerButtons();
+        }
+      });
+
+      // Reliable first-click / submit / Enter start flow
+      function launchGame(e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (isStartingGame) return;
+        isStartingGame = true;
+        try {
+          const rawName = String(playerNameInput ? playerNameInput.value : '').replace(/[\u0000-\u001F\u007F]/g, '').trim();
+          const name = rawName || 'ผู้เล่น';
+          if (playerNameInput) playerNameInput.value = name;
+          state.playerName = name;
+          state.stage = 1;
+          try { localStorage.setItem('harcapture_name', name); } catch (_) {}
+
+          setScreenVisibility('game');
+          try { audio.startBgm(); } catch (_) {}
+          syncBgmButtons();
+          startStage(true);
+        } catch (err) {
+          recoverFromError(err);
+        } finally {
+          setTimeout(() => { isStartingGame = false; }, 160);
+        }
+      }
+
+      if (startForm) startForm.addEventListener('submit', launchGame);
+      if (startBtn) {
+        startBtn.addEventListener('click', (e) => {
+          if (!startScreen.classList.contains('hidden')) {
+            launchGame(e);
+          }
+        });
+      }
+      if (playerNameInput) {
+        playerNameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            launchGame(e);
+          }
+        });
+      }
+
+      // Audio toggles
+      function handleBgmToggle() {
+        try { audio.toggleBgm(); } catch (_) {}
+        syncBgmButtons();
+      }
+      if (bgmToggle) bgmToggle.addEventListener('click', handleBgmToggle);
+      if (startBgmToggle) startBgmToggle.addEventListener('click', handleBgmToggle);
+
+      // HUD & Modal controls
+      document.getElementById('resetStageBtn').addEventListener('click', () => {
+        clearAllTimers();
+        releaseAllLocks();
+        startStage(false);
+        showToast(`รีเซ็ตด่าน ${state.stage} (${STAGE_CONFIG[state.stage].cards} ใบ) เรียบร้อย`, '🛠️');
+      });
+
+      document.getElementById('restartBtn').addEventListener('click', () => {
+        state.stage = 1;
+        startStage(true);
+        showToast('เริ่มใหม่ที่ด่าน 1 (20 ใบ) แล้ว!', '🔄');
+      });
+
+      document.getElementById('nextStageBtn').addEventListener('click', () => {
+        if (state.stage < 3) {
+          state.stage++;
+          startStage(false);
+          showToast(`เข้าสู่ด่าน ${state.stage}/3 (${STAGE_CONFIG[state.stage].cards} ใบ)!`, '🚀');
+        }
+      });
+
+      document.getElementById('playAgainBtn').addEventListener('click', () => {
+        state.stage = 1;
+        startStage(true);
+      });
+
+      document.getElementById('changeNameBtn').addEventListener('click', () => {
+        clearAllTimers();
+        releaseAllLocks();
+        state.stage = 1;
+        state.phase = 'idle';
+        syncStageProgressionUI();
+        setScreenVisibility('start');
+        loadSavedData();
+      });
+
+      // Init
+      setScreenVisibility('start');
+      renderPreviewStrip();
+      syncStageProgressionUI();
+      syncBgmButtons();
+      loadSavedData();
+    })();
+  </script>
+</body>
+</html>
